@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hasil perhitungan - KuotaPas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+
+<body class="app-shell">
+  <header class="topbar" id="topbar"></header>
+  <div class="admin-layout">
+    <main class="side-main">
+    <div class="toprow">
+      <div>
+        <h1>Hasil dan detail perhitungan</h1>
+        <p class="sub">Setiap tahap dihitung ulang otomatis dari database setiap kali halaman ini dibuka.</p>
+      </div>
+      <button type="button" class="btn sec noprint" onclick="window.print()">Cetak hasil</button>
+    </div>
+    <div id="pesan-box"></div>
+    <div id="konten">
+      <div class="skeleton-block" aria-label="Memuat hasil perhitungan SAW">
+        <div class="skel-bar w85"></div>
+        <div class="skel-bar w60"></div>
+        <div class="skel-bar w40"></div>
+      </div>
+    </div>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="site-footer-in">
+      <p>© 2026 KuotaPas</p>
+    </div>
+  </footer>
+
+  <script src="/motion.js"></script>
+  <script src="/app.js"></script>
+  <script>
+    (async () => {
+      try {
+        const res = await SPK.api('/api/admin/ringkasan');
+        SPK.renderTopbar('/hasil', res.user);
+        const { d, h } = res;
+        const konten = document.getElementById('konten');
+
+        let warn = '';
+        if (d.kriteria.length && Math.abs(h.totalBobot - 1) > 0.0001) {
+          warn += `<p class="note bad">Total bobot ${SPK.fb(h.totalBobot)}, seharusnya 1. Perbaiki di <a href="/kriteria">Kriteria dan bobot</a>.</p>`;
+        }
+        if (h.belumDinilai.length) {
+          warn += `<p class="note warn">Ada <b>${h.belumDinilai.length}</b> nilai penilaian yang belum diisi (sementara dihitung 0). Lengkapi di <a href="/penilaian">Data penilaian</a>.</p>`;
+        }
+        if (h.pembagiNol.length) {
+          warn += `<p class="note warn">Ada <b>${h.pembagiNol.length}</b> nilai Cost atau penyebut rumus bernilai 0 sehingga normalisasinya menjadi 0.</p>`;
+        }
+
+        if (!d.alternatif.length || !d.kriteria.length) {
+          konten.innerHTML = warn + '<p class="empty">Data belum lengkap. Pastikan sudah ada minimal 1 alternatif dan 1 kriteria.</p>';
+          return;
+        }
+
+        const colExtrema = d.kriteria.map((k, j) => {
+          const vals = d.alternatif.map((_, i) => Number(h.X[i][j]) || 0);
+          if (k.jenis === 'cost') {
+            const pos = vals.filter(v => v > 0);
+            return pos.length ? Math.min(...pos) : Math.min(...vals);
+          }
+          return Math.max(...vals);
+        });
+        const isSame = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-9;
+
+        konten.innerHTML = `
+          ${warn}
+          <h2>1. Kriteria dan bobot</h2>
+          <div class="scroll sticky-col"><table>
+            <tr><th>Kode</th><th>Kriteria</th><th>Jenis</th><th>Rumus</th><th class="r">Bobot</th></tr>
+            ${d.kriteria.map(k => `<tr><td>${SPK.esc(k.kode)}</td><td>${SPK.esc(k.nama)}</td><td><span class="jenis-badge ${k.jenis === 'cost' ? 'cost' : 'benefit'}">${k.jenis === 'cost' ? 'Cost' : 'Benefit'}</span></td><td>${SPK.esc(k.rumus || '-')}</td><td class="r">${SPK.fb(k.bobot)}</td></tr>`).join('')}
+            <tr class="tot"><td colspan="4"><b>Total bobot</b></td><td class="r"><b>${SPK.fb(h.totalBobot)}</b></td></tr>
+          </table></div>
+
+          <h2>2. Matriks keputusan (X)</h2>
+          <div class="scroll sticky-col"><table>
+            <tr><th>Paket</th>${d.kriteria.map(k => `<th class="r">${SPK.esc(k.kode)}</th>`).join('')}</tr>
+            ${d.alternatif.map((a, i) => `<tr><td><b>${SPK.esc(a.kode)}</b> ${SPK.esc(a.nama)}</td>${h.X[i].map((x, j) => {
+              const ext = isSame(x, colExtrema[j]);
+              const tag = d.kriteria[j].jenis === 'cost' ? 'Min' : 'Maks';
+              return `<td class="r ${ext ? 'cell-ext' : ''}">${SPK.angka(x, 4)}${ext ? `<small>${tag}</small>` : ''}</td>`;
+            }).join('')}</tr>`).join('')}
+          </table></div>
+
+          <h2>3. Nilai pembagi normalisasi</h2>
+          <p class="sub">Benefit memakai nilai terbesar di kolomnya, cost memakai nilai terkecil (&gt; 0).</p>
+          <div class="scroll sticky-col"><table>
+            <tr><th>Keterangan</th>${d.kriteria.map(k => `<th class="r">${SPK.esc(k.kode)}</th>`).join('')}</tr>
+            <tr><td>Jenis</td>${d.kriteria.map(k => `<td class="r">${k.jenis === 'cost' ? 'min' : 'maks'}</td>`).join('')}</tr>
+            <tr><td>Nilai</td>${h.ekstrem.map(x => `<td class="r"><b>${SPK.angka(x, 4)}</b></td>`).join('')}</tr>
+          </table></div>
+
+          <h2>4. Matriks ternormalisasi (R)</h2>
+          <p class="sub">Benefit: r = x / maks. Cost: r = min / x. Nilai 1,0000 menandai nilai terbaik di kriterianya.</p>
+          <div class="scroll sticky-col"><table>
+            <tr><th>Paket</th>${d.kriteria.map(k => `<th class="r">${SPK.esc(k.kode)}</th>`).join('')}</tr>
+            ${d.alternatif.map((a, i) => `<tr><td><b>${SPK.esc(a.kode)}</b> ${SPK.esc(a.nama)}</td>${h.R[i].map(x => {
+              const best = Math.abs(Number(x) - 1) < 1e-4;
+              return `<td class="r ${best ? 'cell-ext' : ''}">${SPK.f(x)}</td>`;
+            }).join('')}</tr>`).join('')}
+          </table></div>
+
+          <h2>5. Matriks terbobot (Y)</h2>
+          <p class="sub">Nilai R dikalikan bobot kriteria (y = r &times; w).</p>
+          <div class="scroll sticky-col"><table>
+            <tr><th>Paket</th>${d.kriteria.map(k => `<th class="r">${SPK.esc(k.kode)}</th>`).join('')}</tr>
+            ${d.alternatif.map((a, i) => `<tr><td><b>${SPK.esc(a.kode)}</b> ${SPK.esc(a.nama)}</td>${h.Y[i].map(x => `<td class="r">${SPK.f(x)}</td>`).join('')}</tr>`).join('')}
+          </table></div>
+
+          <h2>6. Nilai preferensi (V) dan peringkat</h2>
+          <p class="sub">V = jumlah nilai terbobot setiap paket. Nilai terbesar menjadi rekomendasi terbaik.</p>
+          <ol class="rank">
+            ${h.urut.map(o => `
+              <li class="${o.peringkat === 1 ? 'top' : ''}">
+                <span class="no"><span class="rank-pill">${o.peringkat}</span></span>
+                <span class="nm"><b>${SPK.esc(o.a.kode)} - ${SPK.esc(o.a.nama)}</b><small><span class="prov-badge prov-${SPK.slugOp(o.a.operator)}">${SPK.esc(o.a.operator)}</span></small></span>
+                <span class="bar"><i style="width:${Math.max(0, Math.min(100, o.v * 100))}%"></i></span>
+                <span class="val">${SPK.f(o.v)}</span>
+              </li>`).join('')}
+          </ol>
+          ${h.urut.length ? `<p class="rec">Rekomendasi: <b>${SPK.esc(h.urut[0].a.kode)} - ${SPK.esc(h.urut[0].a.operator)} ${SPK.esc(h.urut[0].a.nama)}</b> dengan nilai <b>${SPK.f(h.urut[0].v)}</b>.</p>` : ''}`;
+
+        SPKMotion.animateBars(konten);
+      } catch (e) {
+        SPK.tampilPesan('pesan-box', e.message, 'bad');
+      }
+    })();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Data alternatif - KuotaPas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+
+<body class="app-shell">
+  <header class="topbar" id="topbar"></header>
+  <div class="admin-layout">
+    <main class="side-main">
+    <h1>Data alternatif</h1>
+    <p class="sub">Paket internet yang dibandingkan. Setelah menambah paket baru, isi nilainya di <a
+        href="/penilaian">Data penilaian</a>.</p>
+    <div id="pesan-box"></div>
+
+    <div class="scroll sticky-col">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Nama paket</th>
+            <th>Operator</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-alt">
+          <tr>
+            <td colspan="4">
+              <div class="skeleton-block" aria-label="Memuat data alternatif">
+                <div class="skel-bar w85"></div>
+                <div class="skel-bar w60"></div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr class="new">
+            <td><input id="new-kode" placeholder="A11" class="s" aria-label="Kode paket baru"></td>
+            <td><input id="new-nama" placeholder="Nama paket" aria-label="Nama paket baru"></td>
+            <td><input id="new-op" placeholder="Operator" class="m" aria-label="Operator paket baru"></td>
+            <td class="act"><button type="button" id="btn-tambah" class="btn sm sec">Tambah paket</button></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="baract" id="bar-simpan" style="display:none">
+      <button type="button" id="btn-simpan-semua" class="btn">Simpan semua perubahan</button>
+    </p>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="site-footer-in">
+      <p>© 2026 KuotaPas</p>
+    </div>
+  </footer>
+
+  <script src="/motion.js"></script>
+  <script src="/app.js"></script>
+  <script>
+    (() => {
+      async function muat() {
+        const res = await SPK.api('/api/admin/alternatif');
+        SPK.renderTopbar('/alternatif', res.user);
+        const tbody = document.getElementById('tbody-alt');
+        tbody.innerHTML = res.alternatif.length
+          ? res.alternatif.map(a => `
+            <tr data-id="${a.id}">
+              <td><input data-f="kode" value="${SPK.esc(a.kode)}" class="s" aria-label="Kode paket ${SPK.esc(a.nama)}" required></td>
+              <td><input data-f="nama" value="${SPK.esc(a.nama)}" aria-label="Nama paket ${SPK.esc(a.kode)}" required></td>
+              <td><input data-f="operator" value="${SPK.esc(a.operator)}" class="m" aria-label="Operator ${SPK.esc(a.nama)}"></td>
+              <td class="act">
+                <button type="button" class="btn sm danger btn-del">Hapus</button>
+              </td>
+            </tr>`).join('')
+          : '<tr><td colspan="4" class="empty">Belum ada data paket alternatif. Tambahkan paket baru pada baris di bawah.</td></tr>';
+        document.getElementById('bar-simpan').style.display = res.alternatif.length ? '' : 'none';
+      }
+
+      async function simpanSemua() {
+        const items = [...document.querySelectorAll('#tbody-alt tr')].map(tr => ({
+          id: Number(tr.dataset.id),
+          kode: tr.querySelector('[data-f="kode"]').value,
+          nama: tr.querySelector('[data-f="nama"]').value,
+          operator: tr.querySelector('[data-f="operator"]').value
+        }));
+        try {
+          const res = await SPK.api('/api/admin/alternatif', { method: 'PUT', body: { items } });
+          SPK.tampilPesan('pesan-box', res.message, 'ok');
+          await muat();
+        } catch (e) {
+          SPK.tampilPesan('pesan-box', e.message, 'bad');
+        }
+      }
+
+      document.getElementById('tbody-alt').addEventListener('click', async (ev) => {
+        if (ev.target.classList.contains('btn-del')) {
+          if (!confirm('Hapus paket ini beserta nilainya?')) return;
+          const id = ev.target.closest('tr').dataset.id;
+          try {
+            const res = await SPK.api('/api/admin/alternatif/' + id, { method: 'DELETE' });
+            SPK.tampilPesan('pesan-box', res.message, 'ok');
+            await muat();
+          } catch (e) {
+            SPK.tampilPesan('pesan-box', e.message, 'bad');
+          }
+        }
+      });
+
+      document.getElementById('btn-simpan-semua').addEventListener('click', simpanSemua);
+
+      document.getElementById('btn-tambah').addEventListener('click', async () => {
+        try {
+          const res = await SPK.api('/api/admin/alternatif', {
+            method: 'POST',
+            body: {
+              kode: document.getElementById('new-kode').value,
+              nama: document.getElementById('new-nama').value,
+              operator: document.getElementById('new-op').value
+            }
+          });
+          document.getElementById('new-kode').value = '';
+          document.getElementById('new-nama').value = '';
+          document.getElementById('new-op').value = '';
+          SPK.tampilPesan('pesan-box', res.message, 'ok');
+          await muat();
+        } catch (e) {
+          SPK.tampilPesan('pesan-box', e.message, 'bad');
+        }
+      });
+
+      muat().catch(e => SPK.tampilPesan('pesan-box', e.message, 'bad'));
+    })();
+  </script>
+</body>
+
+</html>

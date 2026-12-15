@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Data penilaian - KuotaPas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+
+<body class="app-shell">
+  <header class="topbar" id="topbar"></header>
+  <div class="admin-layout">
+    <main class="side-main">
+    <h1>Data penilaian</h1>
+    <p class="sub">Nilai setiap paket pada setiap kriteria. Kolom ber-rumus dihitung otomatis. Gunakan angka tanpa
+      pemisah ribuan (contoh: <code>60000</code>, desimal <code>5.5</code> atau <code>5,5</code>).</p>
+    <div id="pesan-box"></div>
+    <div id="konten">
+      <div class="skeleton-block" aria-label="Memuat matriks penilaian">
+        <div class="skel-bar w85"></div>
+        <div class="skel-bar w60"></div>
+        <div class="skel-bar w40"></div>
+      </div>
+    </div>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="site-footer-in">
+      <p>© 2026 KuotaPas</p>
+    </div>
+  </footer>
+
+  <script src="/motion.js"></script>
+  <script src="/app.js"></script>
+  <script>
+    (() => {
+      async function muat() {
+        const res = await SPK.api('/api/admin/penilaian');
+        SPK.renderTopbar('/penilaian', res.user);
+        const { d, h } = res;
+        const konten = document.getElementById('konten');
+
+        if (!d.alternatif.length || !d.kriteria.length) {
+          konten.innerHTML = '<p class="empty">Tambahkan minimal 1 alternatif dan 1 kriteria terlebih dahulu sebelum mengisi penilaian.</p>';
+          return;
+        }
+
+        const warn = h.belumDinilai.length
+          ? `<p class="note warn">Ada <b>${h.belumDinilai.length}</b> sel yang masih kosong (sementara dihitung 0).</p>`
+          : '';
+
+        konten.innerHTML = `
+          ${warn}
+          <form id="form-nilai">
+            <div class="scroll sticky-col"><table>
+              <tr><th>Paket</th>${d.kriteria.map(k => `<th class="r">${SPK.esc(k.kode)}<small>${SPK.esc(k.nama)}</small></th>`).join('')}</tr>
+              ${d.alternatif.map((a, i) => `
+                <tr>
+                  <td><b>${SPK.esc(a.kode)}</b> ${SPK.esc(a.nama)}<small>${SPK.esc(a.operator)}</small></td>
+                  ${d.kriteria.map((k, j) => k.rumus
+          ? `<td class="r calc" title="Dihitung otomatis (${SPK.esc(k.rumus)})">${SPK.angka(h.X[i][j], 4)}</td>`
+          : `<td class="r"><input class="s num nilai-in" data-aid="${a.id}" data-kid="${k.id}" value="${SPK.esc((d.nilai[a.id] || {})[k.id] ?? '')}" inputmode="decimal" placeholder="0" aria-label="Nilai ${SPK.esc(a.nama)} untuk ${SPK.esc(k.nama)}"></td>`
+        ).join('')}
+                </tr>`).join('')}
+            </table></div>
+            <p class="baract">
+              <button type="submit" class="btn">Simpan penilaian</button>
+              <a href="/hasil" class="btn sec">Lihat hasil perhitungan</a>
+            </p>
+          </form>`;
+
+        document.getElementById('form-nilai').addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          const entri = [...document.querySelectorAll('.nilai-in')].map(el => ({
+            alternatif_id: Number(el.dataset.aid),
+            kriteria_id: Number(el.dataset.kid),
+            nilai: el.value
+          }));
+          try {
+            const out = await SPK.api('/api/admin/penilaian', { method: 'POST', body: { entri } });
+            SPK.tampilPesan('pesan-box', out.message, 'ok');
+            await muat();
+          } catch (e) {
+            SPK.tampilPesan('pesan-box', e.message, 'bad');
+          }
+        });
+      }
+
+      muat().catch(e => SPK.tampilPesan('pesan-box', e.message, 'bad'));
+    })();
+  </script>
+</body>
+
+</html>

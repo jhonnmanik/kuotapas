@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kriteria dan bobot - KuotaPas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+
+<body class="app-shell">
+  <header class="topbar" id="topbar"></header>
+  <div class="admin-layout">
+    <main class="side-main">
+    <h1>Kriteria dan bobot</h1>
+    <p class="sub">Benefit: makin besar makin baik. Cost: makin kecil makin baik. Total bobot harus 1
+      (sekarang <b id="total-bobot">0</b>). Kolom rumus diisi bila nilai dihitung dari kriteria lain, misalnya
+      <code>C1/C2</code>.</p>
+    <div id="pesan-box"></div>
+
+    <div class="scroll sticky-col">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Nama kriteria</th>
+            <th>Jenis</th>
+            <th>Bobot</th>
+            <th>Rumus</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-krit">
+          <tr>
+            <td colspan="6">
+              <div class="skeleton-block" aria-label="Memuat data kriteria">
+                <div class="skel-bar w85"></div>
+                <div class="skel-bar w60"></div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr class="new">
+            <td><input id="new-kode" placeholder="C6" class="s" aria-label="Kode kriteria baru"></td>
+            <td><input id="new-nama" placeholder="Nama kriteria" aria-label="Nama kriteria baru"></td>
+            <td><select id="new-jenis" aria-label="Jenis kriteria baru">
+                <option value="benefit">Benefit</option>
+                <option value="cost">Cost</option>
+              </select></td>
+            <td><input id="new-bobot" placeholder="0.10" class="s num" inputmode="decimal"
+                aria-label="Bobot kriteria baru"></td>
+            <td><input id="new-rumus" class="s" placeholder="-" aria-label="Rumus kriteria baru"></td>
+            <td class="act"><button type="button" id="btn-tambah" class="btn sm sec">Tambah kriteria</button></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="baract" id="bar-aksi" style="display:none">
+      <button type="button" id="btn-simpan-semua" class="btn">Simpan semua perubahan</button>
+      <button type="button" id="btn-norm" class="btn sec" style="display:none">Normalisasi bobot ke 1</button>
+    </p>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="site-footer-in">
+      <p>© 2026 KuotaPas</p>
+    </div>
+  </footer>
+
+  <script src="/motion.js"></script>
+  <script src="/app.js"></script>
+  <script>
+    (() => {
+      function updateTotalLive() {
+        let s = 0;
+        document.querySelectorAll('.bobot-in').forEach(x => {
+          const v = Number(String(x.value).trim().replace(',', '.'));
+          if (!isNaN(v)) s += v;
+        });
+        const out = document.getElementById('total-bobot');
+        out.textContent = SPK.fb(s);
+        out.className = Math.abs(s - 1) > 0.0001 ? 'badtxt' : '';
+      }
+
+      async function muat() {
+        const res = await SPK.api('/api/admin/kriteria');
+        SPK.renderTopbar('/kriteria', res.user);
+        const tbody = document.getElementById('tbody-krit');
+        tbody.innerHTML = res.kriteria.length
+          ? res.kriteria.map(k => `
+            <tr data-id="${k.id}">
+              <td><input data-f="kode" value="${SPK.esc(k.kode)}" class="s" aria-label="Kode kriteria ${SPK.esc(k.nama)}" required></td>
+              <td><input data-f="nama" value="${SPK.esc(k.nama)}" aria-label="Nama kriteria ${SPK.esc(k.kode)}" required></td>
+              <td>
+                <select data-f="jenis" aria-label="Jenis kriteria ${SPK.esc(k.kode)}">
+                  <option value="benefit" ${k.jenis === 'benefit' ? 'selected' : ''}>Benefit</option>
+                  <option value="cost" ${k.jenis === 'cost' ? 'selected' : ''}>Cost</option>
+                </select>
+              </td>
+              <td><input data-f="bobot" value="${SPK.fb(k.bobot)}" class="s num bobot-in" inputmode="decimal" aria-label="Bobot ${SPK.esc(k.kode)}" required></td>
+              <td><input data-f="rumus" value="${SPK.esc(k.rumus || '')}" class="s" placeholder="-" aria-label="Rumus ${SPK.esc(k.kode)}"></td>
+              <td class="act">
+                <button type="button" class="btn sm danger btn-del">Hapus</button>
+              </td>
+            </tr>`).join('')
+          : '<tr><td colspan="6" class="empty">Belum ada kriteria penilaian. Tambahkan kriteria baru pada baris di bawah.</td></tr>';
+
+        document.getElementById('bar-aksi').style.display = res.kriteria.length ? '' : 'none';
+        document.getElementById('btn-norm').style.display = res.kriteria.length && Math.abs(res.total - 1) > 0.0001 ? '' : 'none';
+        updateTotalLive();
+        document.querySelectorAll('.bobot-in').forEach(el => el.addEventListener('input', updateTotalLive));
+      }
+
+      async function simpanSemua() {
+        const items = [...document.querySelectorAll('#tbody-krit tr')].map(tr => ({
+          id: Number(tr.dataset.id),
+          kode: tr.querySelector('[data-f="kode"]').value,
+          nama: tr.querySelector('[data-f="nama"]').value,
+          jenis: tr.querySelector('[data-f="jenis"]').value,
+          bobot: tr.querySelector('[data-f="bobot"]').value,
+          rumus: tr.querySelector('[data-f="rumus"]').value
+        }));
+        try {
+          const res = await SPK.api('/api/admin/kriteria', { method: 'PUT', body: { items } });
+          SPK.tampilPesan('pesan-box', res.message, 'ok');
+          await muat();
+        } catch (e) {
+          SPK.tampilPesan('pesan-box', e.message, 'bad');
+        }
+      }
+
+      document.getElementById('tbody-krit').addEventListener('click', async (ev) => {
+        if (ev.target.classList.contains('btn-del')) {
+          if (!confirm('Hapus kriteria ini beserta nilainya?')) return;
+          const id = ev.target.closest('tr').dataset.id;
+          try {
+            const res = await SPK.api('/api/admin/kriteria/' + id, { method: 'DELETE' });
+            SPK.tampilPesan('pesan-box', res.message, 'ok');
+            await muat();
+          } catch (e) {
+            SPK.tampilPesan('pesan-box', e.message, 'bad');
+          }
+        }
+      });
+
+      document.getElementById('btn-simpan-semua').addEventListener('click', simpanSemua);
+
+      document.getElementById('btn-norm').addEventListener('click', async () => {
+        if (!confirm('Normalisasi proporsional semua bobot agar totalnya tepat 1?')) return;
+        try {
+          const res = await SPK.api('/api/admin/kriteria/normalisasi-bobot', { method: 'POST' });
+          SPK.tampilPesan('pesan-box', res.message, 'ok');
+          await muat();
+        } catch (e) {
+          SPK.tampilPesan('pesan-box', e.message, 'bad');
+        }
+      });
+
+      document.getElementById('btn-tambah').addEventListener('click', async () => {
+        try {
+          const res = await SPK.api('/api/admin/kriteria', {
+            method: 'POST',
+            body: {
+              kode: document.getElementById('new-kode').value,
+              nama: document.getElementById('new-nama').value,
+              jenis: document.getElementById('new-jenis').value,
+              bobot: document.getElementById('new-bobot').value,
+              rumus: document.getElementById('new-rumus').value
+            }
+          });
+          document.getElementById('new-kode').value = '';
+          document.getElementById('new-nama').value = '';
+          document.getElementById('new-bobot').value = '';
+          document.getElementById('new-rumus').value = '';
+          SPK.tampilPesan('pesan-box', res.message, 'ok');
+          await muat();
+        } catch (e) {
+          SPK.tampilPesan('pesan-box', e.message, 'bad');
+        }
+      });
+
+      muat().catch(e => SPK.tampilPesan('pesan-box', e.message, 'bad'));
+    })();
+  </script>
+</body>
+
+</html>

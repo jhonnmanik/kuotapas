@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rekomendasi - KuotaPas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+
+<body class="app-shell">
+  <header class="topbar" id="topbar"></header>
+
+  <main class="app-main">
+    <h1 class="page-title">Paket mana yang cocok buatmu?</h1>
+    <p class="sub">Pilih prioritas siap pakai atau geser sendiri bobotnya. Peringkat langsung dihitung ulang.</p>
+    <div id="pesan-box"></div>
+    <div class="rek">
+      <section class="rek-juara" aria-label="Paket paling cocok" aria-live="polite">
+        <div class="winner-card is-loading" id="winner-box">
+          <div class="skeleton-block win-left" aria-label="Memuat paket teratas">
+            <div class="skel-bar w40"></div>
+            <div class="skel-bar w85"></div>
+            <div class="skel-bar w60"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="rek-atur" aria-label="Pengaturan prioritas">
+        <h2>Yang kamu utamakan</h2>
+        <div class="preset-list" id="preset-list"></div>
+
+        <form id="form-rek">
+          <h2>Atur bobot sendiri</h2>
+          <div class="skala" aria-hidden="true"><span>Kurang penting</span><span>Sangat penting</span></div>
+          <div id="bobot-list"></div>
+          <label class="filter-row">Harga maksimal
+            <select id="max-harga">
+              <option value="">Semua harga</option>
+              <option value="50000">Rp 50.000</option>
+              <option value="75000">Rp 75.000</option>
+              <option value="100000">Rp 100.000</option>
+              <option value="150000">Rp 150.000</option>
+            </select>
+          </label>
+        </form>
+
+        <details class="paket-saya" id="paket-saya-box">
+          <summary>Bandingkan paketmu sendiri</summary>
+          <div class="stack">
+            <p class="ps-hint">Maksimal 5 paket, tersimpan di browser ini.</p>
+            <div class="field-row">
+              <label for="ps-nama">Nama paket</label>
+              <input id="ps-nama" type="text" maxlength="80" placeholder="Promo Sakti 35 GB">
+            </div>
+            <div class="field-row">
+              <label for="ps-operator">Operator</label>
+              <input id="ps-operator" type="text" list="ps-operator-list" maxlength="30" placeholder="Telkomsel">
+              <datalist id="ps-operator-list">
+                <option value="Telkomsel"></option>
+                <option value="Indosat"></option>
+                <option value="XL"></option>
+                <option value="AXIS"></option>
+                <option value="by.U"></option>
+                <option value="Tri"></option>
+              </datalist>
+            </div>
+            <div class="ps-grid">
+              <div class="field-row">
+                <label for="ps-harga">Harga (Rp)</label>
+                <input id="ps-harga" type="number" min="1" max="10000000" step="1" placeholder="55000">
+              </div>
+              <div class="field-row">
+                <label for="ps-kuota">Kuota (GB)</label>
+                <input id="ps-kuota" type="number" min="0.1" max="10000" step="0.1" placeholder="35">
+              </div>
+              <div class="field-row">
+                <label for="ps-masa">Masa aktif (hari)</label>
+                <input id="ps-masa" type="number" min="1" max="365" step="1" placeholder="30">
+              </div>
+              <div class="field-row">
+                <label for="ps-jangkauan">Sinyal (0–10)</label>
+                <input id="ps-jangkauan" type="number" min="0" max="10" step="0.1" placeholder="8.5">
+              </div>
+            </div>
+            <p class="ps-hint">Perkiraan sinyal di lokasimu: 9 sangat stabil, 7 cukup, 5 sering lemot.</p>
+            <button type="button" id="btn-tambah-paket" class="btn sec">Tambah paket</button>
+          </div>
+          <div class="ps-list" id="paket-saya-list"></div>
+        </details>
+      </aside>
+
+      <section class="rek-daftar">
+        <h2>Peringkat semua paket</h2>
+        <div class="toolbar">
+          <label for="filter-provider">Operator
+            <select id="filter-provider">
+              <option value="">Semua</option>
+            </select>
+          </label>
+          <div class="toolbar-actions">
+            <button type="button" id="btn-detail-saw" class="btn sm sec">Lihat hitungan SAW</button>
+            <button type="button" class="btn sm link noprint" onclick="window.print()">Cetak</button>
+          </div>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead id="rank-head"></thead>
+            <tbody id="rank-body">
+              <tr><td colspan="5" class="empty">Memuat peringkat paket...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-in">
+      <p>© 2026 KuotaPas</p>
+    </div>
+  </footer>
+
+  <div class="modal-bg" id="modal-saw">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h3>Detail Perhitungan SAW</h3>
+        <button type="button" class="modal-close" data-close="modal-saw"
+          aria-label="Tutup detail perhitungan SAW">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-saw-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn sm sec" data-close="modal-saw">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/motion.js"></script>
+  <script src="/app.js"></script>
+  <script src="/rekomendasi.js"></script>
+  <script src="/chat.js"></script>
+</body>
+
+</html>

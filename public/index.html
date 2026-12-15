@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="KuotaPas, sistem pendukung keputusan pemilihan paket internet terbaik menggunakan metode Simple Additive Weighting (SAW).">
+  <title>KuotaPas</title>
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="land-shell" data-view="beranda">
+  <header class="topbar">
+    <div class="topbar-in">
+      <a href="#beranda" class="brand">KuotaPas</a>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="land-nav">Menu</button>
+      <nav class="land-nav" id="land-nav" aria-label="Navigasi utama">
+        <a href="#beranda" data-nav="beranda" class="is-active" aria-current="page">Beranda</a>
+        <a href="#katalog" data-nav="katalog">Katalog</a>
+        <a href="#tentang-saw" data-nav="saw">Metode SAW</a>
+        <span id="nav-auth">
+          <a href="/login">Masuk</a>
+          <a href="/register">Daftar</a>
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="hero">
+      <div class="hero-copy">
+        <h1>Bandingkan paket data sebelum isi kuota bulan ini.</h1>
+        <p>Paket Telkomsel, Indosat, XL, AXIS, Tri, dan by.U diurutkan dari harga, kuota, masa aktif, dan jangkauan sinyalnya. Bobot tiap kriteria bisa kamu ubah sendiri.</p>
+        <div class="hero-act">
+          <a href="/login" class="btn" id="land-cta">Atur prioritasku</a>
+          <a href="#katalog" class="btn sec">Lihat semua paket</a>
+        </div>
+      </div>
+      <div class="hero-chart">
+        <p class="label">Skor SAW, bobot standar</p>
+        <ol class="bars" id="bars" aria-label="Peringkat paket menurut skor SAW">
+          <li class="bars-msg">Memuat peringkat paket...</li>
+        </ol>
+        <p class="bars-ket" id="bars-ket" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="land-wrap" id="katalog">
+      <h2>Semua paket, dari skor tertinggi</h2>
+      <p class="sub">Skor V dihitung dengan bobot standar. Makin mendekati 1, makin baik.</p>
+      <div class="prov-tabs" id="prov-tabs" role="group" aria-label="Filter operator"></div>
+      <div class="scroll katalog-tabel">
+        <table>
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Paket</th>
+              <th class="r">Harga</th>
+              <th class="r">Kuota</th>
+              <th class="r">Harga per GB</th>
+              <th class="r">Skor V</th>
+            </tr>
+          </thead>
+          <tbody id="rank-body">
+            <tr><td colspan="6" class="empty">Memuat data paket...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="land-wrap" id="tentang-saw">
+      <h2>Cara skor dihitung</h2>
+      <p class="sub">Metode Simple Additive Weighting (SAW) menyamakan skala semua nilai, mengalikannya dengan bobot, lalu menjumlahkannya. Ini bobot standarnya:</p>
+      <div id="weight-box"></div>
+
+      <h3 id="saw-contoh">Contoh hitungan paket peringkat 1</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Langkah</th>
+              <th>Rumus</th>
+              <th class="r">Contoh dari data</th>
+              <th class="r">Hasil</th>
+            </tr>
+          </thead>
+          <tbody id="saw-steps-body">
+            <tr><td colspan="4" class="empty">Memuat contoh hitungan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Arti setiap kriteria</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Kriteria</th>
+              <th>Yang dicari</th>
+              <th>Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><b>C1</b> Harga</td><td>Rendah (cost)</td><td>Harga paket dalam rupiah.</td></tr>
+            <tr><td><b>C2</b> Kuota</td><td>Tinggi (benefit)</td><td>Kuota internet utama dalam GB.</td></tr>
+            <tr><td><b>C3</b> Harga per GB</td><td>Rendah (cost)</td><td>Dihitung otomatis dari harga dibagi kuota.</td></tr>
+            <tr><td><b>C4</b> Masa aktif</td><td>Tinggi (benefit)</td><td>Lama paket berlaku dalam hari.</td></tr>
+            <tr><td><b>C5</b> Jangkauan</td><td>Tinggi (benefit)</td><td>Skor Coverage Experience dari Opensignal, 0 sampai 10.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-in">
+      <p>© 2026 KuotaPas</p>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+  <script src="/motion.js"></script>
+  <script src="/landing.js"></script>
+  <script src="/chat.js"></script>
+</body>
+</html>

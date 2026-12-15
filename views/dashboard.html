@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard Admin - KuotaPas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+
+<body class="app-shell">
+  <header class="topbar" id="topbar"></header>
+
+  <main class="app-main">
+    <h1 class="page-title">Dashboard Admin</h1>
+    <div id="pesan-box"></div>
+    <div class="admin-head">
+      <p class="stat-strip" id="stat-strip"></p>
+      <button type="button" id="btn-detail-saw" class="btn sm sec">Lihat hitungan SAW</button>
+    </div>
+
+    <section class="admin-box">
+      <div class="tabs" role="tablist" aria-label="Menu pengelolaan data SPK">
+        <button type="button" class="tab on" role="tab" aria-selected="true" data-tab="kriteria">Kriteria</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="alternatif">Alternatif Paket</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="penilaian">Matriks Penilaian</button>
+      </div>
+      <div class="tab-body" id="tab-body">
+        <div class="skeleton-block" aria-label="Memuat data admin">
+          <div class="skel-bar w85"></div>
+          <div class="skel-bar w60"></div>
+          <div class="skel-bar w40"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-in">
+      <p>© 2026 KuotaPas</p>
+    </div>
+  </footer>
+
+  <!-- Modal Tambah/Edit Kriteria -->
+  <div class="modal-bg" id="modal-krit">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modal-krit-title">Kriteria</h3>
+        <button type="button" class="modal-close" data-close="modal-krit"
+          aria-label="Tutup dialog kriteria">&times;</button>
+      </div>
+      <form id="form-krit">
+        <input type="hidden" name="id">
+        <div class="modal-body stack">
+          <label>Kode <input name="kode" placeholder="C6" required></label>
+          <label>Nama Kriteria <input name="nama" placeholder="Kecepatan (Mbps)" required></label>
+          <label>Jenis
+            <select name="jenis">
+              <option value="benefit">Benefit (makin besar makin baik)</option>
+              <option value="cost">Cost (makin kecil makin baik)</option>
+            </select>
+          </label>
+          <label>Bobot (0–1) <input name="bobot" placeholder="0.20" inputmode="decimal" required></label>
+          <label>Rumus (opsional) <input name="rumus" placeholder="Contoh: C1/C2"></label>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn sm sec" data-close="modal-krit">Batal</button>
+          <button type="submit" class="btn sm">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Tambah/Edit Alternatif Paket -->
+  <div class="modal-bg" id="modal-alt">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modal-alt-title">Paket Internet</h3>
+        <button type="button" class="modal-close" data-close="modal-alt"
+          aria-label="Tutup dialog paket">&times;</button>
+      </div>
+      <form id="form-alt">
+        <input type="hidden" name="id">
+        <div class="modal-body stack">
+          <label>Kode <input name="kode" placeholder="A11" required></label>
+          <label>Nama Paket <input name="nama" placeholder="Nama paket internet" required></label>
+          <label>Provider <input name="operator" placeholder="Indosat / XL / Telkomsel"></label>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn sm sec" data-close="modal-alt">Batal</button>
+          <button type="submit" class="btn sm">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Detail Perhitungan SAW -->
+  <div class="modal-bg" id="modal-saw">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h3>Detail Perhitungan SAW</h3>
+        <button type="button" class="modal-close" data-close="modal-saw"
+          aria-label="Tutup detail perhitungan SAW">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-saw-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn sm sec" data-close="modal-saw">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/motion.js"></script>
+  <script src="/app.js"></script>
+  <script src="/dashboard.js"></script>
+</body>
+
+</html>
